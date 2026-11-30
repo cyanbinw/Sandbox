@@ -33,6 +33,13 @@ namespace Sandbox.Domain.Calculations
             public double AverageAdditions { get; init; }
             public int MaxAdditionsObserved { get; init; }
             public double AverageInvestedMultiple { get; init; } = 1;
+            public double BreakEvenProbability { get; init; }
+            public double AverageProfit { get; init; }
+            public double P5Profit { get; init; }
+            public double P95Profit { get; init; }
+            public double AverageMaxDrawdown { get; init; }
+            public double P95MaxDrawdown { get; init; }
+            public double P95AdditionalInvestment { get; init; }
         }
 
         public SimulationResult Simulate(
@@ -47,9 +54,16 @@ namespace Sandbox.Domain.Calculations
                 int seed = 42,
                 AveragingDownOptions? averagingDown = null,
                 SamplingAlgorithm algorithm = SamplingAlgorithm.IndependentDaily,
-                int blockLength = 5)
+                int blockLength = 5,
+                double? currentPrice = null,
+                double initialInvestment = 1)
         {
             ArgumentNullException.ThrowIfNull(closePrices);
+            // 未传现价的旧调用表示按成本价新建仓；持仓分析应显式传入现价。
+            double startingValue = (currentPrice ?? buyPrice) / buyPrice;
+            if (!double.IsFinite(startingValue) || startingValue <= 0 ||
+                !double.IsFinite(initialInvestment) || initialInvestment <= 0)
+                throw new ArgumentException("现价及初始投入必须为有效正数。");
             if (!Enum.IsDefined(algorithm))
                 throw new ArgumentException("未知的模拟算法。", nameof(algorithm));
             if (algorithm == SamplingAlgorithm.MovingBlockBootstrap &&
@@ -88,6 +102,10 @@ namespace Sandbox.Domain.Calculations
 
             var random = new Random(seed);
             var finalReturns = new double[simulations];
+            var profits = new double[simulations];
+            var drawdowns = new double[simulations];
+            var additionalInvestments = new double[simulations];
+            int breakEvenCount = 0;
 
             int profitCount = 0;
             int targetCount = 0;
@@ -99,12 +117,14 @@ namespace Sandbox.Domain.Calculations
             // 2. 开始蒙特卡罗模拟
             for (int i = 0; i < simulations; i++)
             {
-                // 使用净值模拟；买入价只决定价格尺度，不影响收益率分布。
+                // 市值以初始成本归一化：持股数 = 初始投入 / 成本价。
                 double equity = 1;
-                double exitEquity = 0;
-                bool touchedStop = false;
+                bool touchedStop = startingValue - 1 <= stopLossReturn;
+                double exitEquity = touchedStop ? startingValue : 0;
                 double invested = 1;
-                double positionValue = 1;
+                double positionValue = startingValue;
+                double peakEquity = 1;
+                double maxDrawdown = 0;
                 int additions = 0;
                 int blockStart = 0;
 
@@ -134,6 +154,10 @@ namespace Sandbox.Domain.Calculations
 
                     if (executeStopLoss && touchedStop)
                         continue;
+
+                    // 时间加权净值排除补仓现金流；只统计模拟开始至退出的回撤。
+                    peakEquity = Math.Max(peakEquity, equity);
+                    maxDrawdown = Math.Max(maxDrawdown, 1 - equity / peakEquity);
 
                     positionValue *= 1 + dailyReturn;
                     if (!double.IsFinite(positionValue) || positionValue <= 0)
@@ -176,6 +200,13 @@ namespace Sandbox.Domain.Calculations
                 averageInvestedMultiple += invested / simulations;
 
                 finalReturns[i] = netReturn;
+                profits[i] = netReturn * invested * initialInvestment;
+                drawdowns[i] = maxDrawdown;
+                additionalInvestments[i] = (invested - 1) * initialInvestment;
+                if (!double.IsFinite(profits[i]) || !double.IsFinite(additionalInvestments[i]))
+                    throw new InvalidOperationException("模拟金额溢出，请减少投入或持有期。");
+                if (netReturn >= 0)
+                    breakEvenCount++;
 
                 if (netReturn > 0)
                     profitCount++;
@@ -188,6 +219,9 @@ namespace Sandbox.Domain.Calculations
             }
 
             Array.Sort(finalReturns);
+            Array.Sort(profits);
+            Array.Sort(drawdowns);
+            Array.Sort(additionalInvestments);
 
             return new SimulationResult(
                 ProfitProbability: (double)profitCount / simulations,
@@ -201,7 +235,14 @@ namespace Sandbox.Domain.Calculations
             {
                 AverageAdditions = (double)totalAdditions / simulations,
                 MaxAdditionsObserved = maxAdditionsObserved,
-                AverageInvestedMultiple = averageInvestedMultiple
+                AverageInvestedMultiple = averageInvestedMultiple,
+                BreakEvenProbability = (double)breakEvenCount / simulations,
+                AverageProfit = profits.Sum(value => value / simulations),
+                P5Profit = Percentile(profits, 0.05),
+                P95Profit = Percentile(profits, 0.95),
+                AverageMaxDrawdown = drawdowns.Sum(value => value / simulations),
+                P95MaxDrawdown = Percentile(drawdowns, 0.95),
+                P95AdditionalInvestment = Percentile(additionalInvestments, 0.95)
             };
         }
 

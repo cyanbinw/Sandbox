@@ -178,4 +178,43 @@ Reject(() => simulator.Simulate(history, 100, algorithm: block, blockLength: 0))
 Reject(() => simulator.Simulate(history, 100, algorithm: block, blockLength: -1));
 Reject(() => simulator.Simulate(history, 100, algorithm: block));
 Reject(() => simulator.Simulate(history, 100, algorithm: (StockMonteCarloSimulator.SamplingAlgorithm)99));
+// Fixed market price, different actual cost bases: independently known share accounting.
+var cheap = simulator.Simulate([10, 10], 8, 2, 20, currentPrice: 10, initialInvestment: 800);
+var dear = simulator.Simulate([10, 10], 12, 2, 20, currentPrice: 10, initialInvestment: 1200);
+Near(cheap.AverageReturn, 0.249);
+Near(cheap.AverageProfit, 199.2);
+Near(cheap.BreakEvenProbability, 1);
+Near(dear.AverageProfit, -201.2);
+Near(dear.BreakEvenProbability, 0);
+Near(cheap.AverageMaxDrawdown, 0);
+var even = simulator.Simulate([10, 10], 10, 2, 20, currentPrice: 10, roundTripCostRate: 0);
+Near(even.BreakEvenProbability, 1);
+Near(even.ProfitProbability, 0);
+var immediate = simulator.Simulate([10, 20], 12, 2, 20, currentPrice: 10,
+    initialInvestment: 1200, stopLossReturn: 0.1, executeStopLoss: true, averagingDown: unlimited);
+Near(immediate.AverageProfit, -201.2);
+Near(immediate.AverageAdditions, 0);
+Near(immediate.AverageMaxDrawdown, 0);
+Near(immediate.StopLossProbability, 1);
+// 100 shares costing 1200 start at 10; fall to 8, add 1200 (150 shares), then fall to 6.4.
+var actualShares = simulator.Simulate([10, 8], 12, 2, 20, currentPrice: 10,
+    initialInvestment: 1200, averagingDown: unlimited with { MaxAdditions = 1 });
+Near(actualShares.AverageProfit, 250 * 6.4 - 2400 - 2.4);
+Near(actualShares.P5Profit, actualShares.AverageProfit);
+Near(actualShares.P95Profit, actualShares.AverageProfit);
+Near(actualShares.P95AdditionalInvestment, 1200);
+Near(actualShares.AverageMaxDrawdown, 0.36);
+Near(actualShares.P95MaxDrawdown, 0.36);
+Near(stop.AverageMaxDrawdown, 0.2);
+// Disabled additions and baseline must match all metrics on identical sampled paths.
+var basis = simulator.Simulate(history, 12, 10, 1000, currentPrice: 10, initialInvestment: 1200);
+var disabled = simulator.Simulate(history, 12, 10, 1000, currentPrice: 10, initialInvestment: 1200,
+    averagingDown: unlimited with { MaxAdditions = 0 });
+if (basis != disabled) throw new Exception("Disabled additions changed the baseline paths.");
+checks++;
+Reject(() => simulator.Simulate(history, 10, currentPrice: double.NaN));
+Reject(() => simulator.Simulate(history, 10, currentPrice: 0));
+Reject(() => simulator.Simulate(history, 10, currentPrice: -1));
+Reject(() => simulator.Simulate(history, 10, initialInvestment: double.PositiveInfinity));
+Reject(() => simulator.Simulate(history, 10, initialInvestment: 0));
 Console.WriteLine($"Passed {checks} simulation checks.");

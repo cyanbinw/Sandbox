@@ -47,8 +47,8 @@ namespace Sandbox.Application.SmallTools
                     Console.WriteLine("至少需要 2 条收盘价才能计算日收益率。");
             } while (historyCount == 1);
 
-            Console.WriteLine("模型假设按输入买入价开始持仓；改变买入价不改变收益率概率。");
-            var buyPrice = ReadDouble("请输入买入价", 10.6, value => value > 0);
+            Console.WriteLine("持仓分析：成本价用于计算持股数和盈亏，现价用于确定模拟起点。");
+            var buyPrice = ReadDouble("请输入持仓每股成本价（不含本模型另扣的费用）", 10.6, value => value > 0);
             if (buyPrice == null)
                 return WorkerLoopResult.Exit;
 
@@ -80,13 +80,12 @@ namespace Sandbox.Application.SmallTools
             if (enableAveraging == null)
                 return WorkerLoopResult.Exit;
             StockMonteCarloSimulator.AveragingDownOptions? averagingDown = null;
-            double initialInvestment = 1;
+            double? initial = UsePreset ? 5500 : ReadDouble("请输入初始持仓成本总额", 10000, value => value > 0);
+            if (initial == null)
+                return WorkerLoopResult.Exit;
+            double initialInvestment = initial.Value;
             if (enableAveraging == 1)
             {
-                double? initial = UsePreset ? 5500 : ReadDouble("请输入初始投入金额", 10000, value => value > 0);
-                if (initial == null)
-                    return WorkerLoopResult.Exit;
-                initialInvestment = initial.Value;
                 double? drop = UsePreset ? 5 : ReadDouble("当前持仓亏损达到多少百分比时补仓（如 5 或 10，大于 0，小于 100）", 5, value => value > 0 && value < 100);
                 if (drop == null)
                     return WorkerLoopResult.Exit;
@@ -116,6 +115,11 @@ namespace Sandbox.Application.SmallTools
 
             Console.WriteLine("止损按补仓前的每日收盘持仓收益率判断，执行模式按触发日收盘价成交；收益率以累计投入为分母，往返成本为累计投入的 0.1%。");
             double[] closePrices = await GetClosePricesAsync(stockCode, historyCount.Value);
+            Console.WriteLine("现价默认使用上方样本最后一个交易日的收盘价，并非实时报价；成本价与现价须使用相同复权口径。");
+            var currentPrice = ReadDouble("请输入模拟起始股价", closePrices[^1], value => value > 0);
+            if (currentPrice == null)
+                return WorkerLoopResult.Exit;
+            Console.WriteLine($"初始浮动盈亏：{currentPrice.Value / buyPrice.Value - 1:P2}。起点已触及止损线时，执行止损模式立即退出；补仓从第一个模拟收盘开始判断。");
 
             int? algorithmChoice = UsePreset ? 1 : ReadInt("路径算法：1 Moving Block Bootstrap（移动区块重采样），2 原有独立日收益率重采样", 1, 1, 2);
             if (algorithmChoice == null)
@@ -156,7 +160,9 @@ namespace Sandbox.Application.SmallTools
                 seed: seed.Value,
                 averagingDown: averagingDown,
                 algorithm: algorithm,
-                blockLength: blockLength
+                blockLength: blockLength,
+                currentPrice: currentPrice.Value,
+                initialInvestment: initialInvestment
             );
 
             Console.WriteLine($"盈利概率：{result.ProfitProbability:P2}");
@@ -167,13 +173,31 @@ namespace Sandbox.Application.SmallTools
             Console.WriteLine($"收益率中位数：{result.MedianReturn:P2}");
             Console.WriteLine($"收益率5%分位：{result.P5Return:P2}");
             Console.WriteLine($"收益率95%分位：{result.P95Return:P2}");
+            PrintPositionMetrics(result);
             if (averagingDown != null)
             {
                 Console.WriteLine($"平均补仓次数：{result.AverageAdditions:0.##}，单路径最多补仓次数：{result.MaxAdditionsObserved}");
                 Console.WriteLine($"平均累计投入：{result.AverageInvestedMultiple * initialInvestment:0.##}（初始本金的 {result.AverageInvestedMultiple:0.####} 倍）");
+                var baseline = simulator.Simulate(closePrices, buyPrice.Value,
+                    holdingDays.Value, simulations.Value, targetReturn.Value / 100,
+                    stopLossReturn.Value / 100, executeStopLoss: mode == 2, seed: seed.Value,
+                    algorithm: algorithm, blockLength: blockLength,
+                    currentPrice: currentPrice.Value, initialInvestment: initialInvestment);
+                Console.WriteLine("\n不补仓对照（相同市场路径、初始持仓及止损规则）：");
+                Console.WriteLine($"平均收益率：{baseline.AverageReturn:P2}，止损触及概率：{baseline.StopLossProbability:P2}");
+                PrintPositionMetrics(baseline);
+                Console.WriteLine("补仓会使用额外资金；上述收益率以各自累计投入为分母，未计闲置资金收益。");
             }
             Console.WriteLine("\n本次模拟完成，请继续选择股票；输入 q 返回工具菜单。");
             return WorkerLoopResult.Continue;
+        }
+
+        private static void PrintPositionMetrics(StockMonteCarloSimulator.SimulationResult result)
+        {
+            Console.WriteLine($"期末/退出时回本概率（扣费后不亏）：{result.BreakEvenProbability:P2}");
+            Console.WriteLine($"平均盈亏金额：{result.AverageProfit:0.00}，5%/95%分位：{result.P5Profit:0.00} / {result.P95Profit:0.00}");
+            Console.WriteLine($"持仓时间加权最大回撤（模拟起点至退出，不含费用和起点前亏损）：平均 {result.AverageMaxDrawdown:P2}，95%分位 {result.P95MaxDrawdown:P2}");
+            Console.WriteLine($"追加资金需求95%分位：{result.P95AdditionalInvestment:0.00}");
         }
 
         /// <summary>
