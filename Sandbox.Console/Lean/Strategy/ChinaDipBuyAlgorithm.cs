@@ -12,7 +12,7 @@ using QuantConnect.Securities;
 namespace Sandbox.LeanStrategy;
 
 /// <summary>Executes one supplied historical scenario. Scenario generation belongs to Sandbox.Console.</summary>
-public sealed class ChinaDipBuyAlgorithm : QCAlgorithm
+public class ChinaDipBuyAlgorithm : QCAlgorithm
 {
     private Symbol _symbol = null!;
     private bool _submitted;
@@ -98,13 +98,13 @@ public sealed class ChinaDipBuyAlgorithm : QCAlgorithm
         File.WriteAllText(GetParameter("output"), JsonSerializer.Serialize(result));
     }
 
-    private sealed class PurchaseFeeModel : FeeModel
+    private class PurchaseFeeModel : FeeModel
     {
         public override OrderFee GetOrderFee(OrderFeeParameters parameters) => new(new CashAmount(
             Math.Max(5m, Math.Abs(parameters.Order.Quantity) * parameters.Security.Price * .00025m), "CNY"));
     }
 
-    private sealed class ScenarioFillModel : EquityFillModel
+    private class ScenarioFillModel : EquityFillModel
     {
         public override OrderEvent LimitFill(Security asset, LimitOrder order)
         {

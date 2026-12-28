@@ -3,8 +3,11 @@ using Sandbox.Infrastructure.ConsoleInfrastructure;
 
 namespace Sandbox.Application.SmallTools
 {
-    public class RetracementCalculator : IWorker
+    public class RetracementCalculator : IMenuWorker
     {
+        public static WorkerInfo Info { get; } = new WorkerInfo(
+            "小工具", "回撤计算", "根据上涨最高价、起点和回撤比例计算回踩或破位价格。");
+
         public void Run()
         {
             Console.WriteLine("上涨行情回撤计算：P = H - (H - L) × R");

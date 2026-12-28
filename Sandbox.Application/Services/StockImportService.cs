@@ -10,8 +10,11 @@ namespace Sandbox.Application.Services
     /// 股票数据导入：根据用户填写的股票代码，从东方财富拉取历史日 K 线数据并写入数据库。
     /// 按股票代码、复权类型、数据来源及交易日期更新或新增记录。
     /// </summary>
-    public class StockImportService : IWorker
+    public class StockImportService : IMenuWorker
     {
+        public static WorkerInfo Info { get; } = new WorkerInfo(
+            "数据", "股票数据导入", "输入股票代码导入历史行情，今天已更新则跳过。");
+
         private const string DataSource = "EastMoney";
 
         private readonly QuantResearchDbContext db;

@@ -11,6 +11,7 @@ namespace Sandbox.Infrastructure.ConsoleInfrastructure
         StockImport,
         StockUpdate,
         DefaultMonteCarloSimulation,
-        LeanSimulation
+        LeanSimulation,
+        CircuitFormulas
     }
 }

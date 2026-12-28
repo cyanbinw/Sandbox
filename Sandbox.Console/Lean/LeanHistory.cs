@@ -5,7 +5,7 @@ using Sandbox.Infrastructure.Persistence;
 
 namespace Sandbox.Console.Lean;
 
-public sealed record DailyBar(DateTime Date, decimal Open, decimal High, decimal Low, decimal Close, long Volume);
+public record DailyBar(DateTime Date, decimal Open, decimal High, decimal Low, decimal Close, long Volume);
 
 public static class LeanHistory
 {

@@ -19,6 +19,7 @@ namespace Sandbox.Console
             services.AddScoped<MonteCarloSimulation>();
             services.AddScoped<DefaultMonteCarloSimulation>();
             services.AddScoped<RetracementCalculator>();
+            services.AddScoped<CircuitFormulas>();
             services.AddScoped<StockImportService>();
             services.AddScoped<StockUpdateService>();
 

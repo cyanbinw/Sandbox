@@ -6,8 +6,20 @@ using Sandbox.Infrastructure.Persistence;
 
 namespace Sandbox.Console.Lean;
 
-public sealed class LeanSimulationWorker(IConfiguration configuration, IServiceProvider services) : IWorker
+public class LeanSimulationWorker : IMenuWorker
 {
+    private readonly IConfiguration configuration;
+    private readonly IServiceProvider services;
+
+    public static WorkerInfo Info { get; } = new WorkerInfo(
+        "Lean", "股票持仓情景模拟", "设置持仓和加仓规则，由 Lean 执行历史情景并对比不加仓。");
+
+    public LeanSimulationWorker(IConfiguration configuration, IServiceProvider services)
+    {
+        this.configuration = configuration;
+        this.services = services;
+    }
+
     public void Run() => RunAsync().GetAwaiter().GetResult();
 
     public async Task RunAsync()

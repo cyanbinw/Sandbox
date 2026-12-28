@@ -15,13 +15,13 @@ namespace Sandbox.Domain.Calculations
             MovingBlockBootstrap
         }
         /// <summary>DropFraction 为当前持仓亏损触发比例（不含交易成本）；每次投入按初始本金的比例计算，两个上限为 null 时均表示无限。</summary>
-        public sealed record AveragingDownOptions(
+        public record AveragingDownOptions(
             double DropFraction = 0.05,
             double InvestmentFraction = 1,
             int? MaxAdditions = null,
             double? MaxInvestedMultiple = null);
 
-        public sealed record SimulationResult(
+        public record SimulationResult(
             double ProfitProbability,
             double TargetProbability,
             double StopLossProbability,

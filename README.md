@@ -131,17 +131,13 @@ dotnet run --project Sandbox.Console
 
 新增工具的步骤：
 
-1. 在 `Sandbox.Application` 下创建类（如 `SmallTools` 或 `Services` 目录），实现 `IWorker` 的 `Run()` 和 `RunAsync()`。
+1. 在 `Sandbox.Application` 下创建实现 `IMenuWorker` 的类，提供 `Run()`、`RunAsync()` 和静态菜单信息 `public static WorkerInfo Info { get; } = new WorkerInfo("小工具", "工具名称", "工具说明");`。
 2. 在 `WorkType` 中新增枚举项，使用非零且不重复的编号，`0` 保留为退出操作。
 3. 在 `AddSandbox` 中添加 `services.AddScoped<YourWorker>();`。
 4. 在 `WorkerFactory` 构造函数中注册菜单项：
 
 ```csharp
-RegisterSmallTools<YourWorker>(
-    WorkType.YourWorker,
-    "小工具",
-    "工具名称",
-    "工具说明");
+RegisterSmallTools<YourWorker>(WorkType.YourWorker);
 ```
 
 如需数据库，在工具构造函数中接收 `QuantResearchDbContext`，由容器提供当前作用域的实例。异步数据库操作应在 `RunAsync()` 中等待完成，使上下文在任务完成后正常释放。

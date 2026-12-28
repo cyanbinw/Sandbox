@@ -5,15 +5,27 @@ using System.Text.Json.Nodes;
 
 namespace Sandbox.Console.Lean;
 
-public sealed record ScenarioResult(decimal Equity, decimal Pnl, decimal Cash, decimal Shares,
+public record ScenarioResult(decimal Equity, decimal Pnl, decimal Cash, decimal Shares,
     decimal AveragePrice, decimal EndPrice, decimal Fees, int FilledAdds, decimal MaxCloseDrawdown, int Bars);
-public sealed record ScenarioPair(DateTime HistoricalStart, DateTime HistoricalEnd, ScenarioResult Hold, ScenarioResult Add);
-public sealed record ScenarioSummary(decimal PositiveSamplePercent, decimal MedianPnl, decimal P05Pnl,
+public record ScenarioPair(DateTime HistoricalStart, DateTime HistoricalEnd, ScenarioResult Hold, ScenarioResult Add);
+public record ScenarioSummary(decimal PositiveSamplePercent, decimal MedianPnl, decimal P05Pnl,
     decimal P95Pnl, decimal WorstPnl, decimal WorstCloseDrawdown);
 
-public sealed class LeanRunner(string leanRoot, string launcher, string strategy, string resultsRoot)
+public class LeanRunner
 {
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
+    private readonly string leanRoot;
+    private readonly string launcher;
+    private readonly string strategy;
+    private readonly string resultsRoot;
+
+    public LeanRunner(string leanRoot, string launcher, string strategy, string resultsRoot)
+    {
+        this.leanRoot = leanRoot;
+        this.launcher = launcher;
+        this.strategy = strategy;
+        this.resultsRoot = resultsRoot;
+    }
 
     public async Task<string> RunAsync(LeanScenarioOptions options, List<DailyBar> history, CancellationToken token)
     {

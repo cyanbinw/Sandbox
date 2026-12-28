@@ -89,14 +89,14 @@ namespace Sandbox.Domain.Util
     /// <summary>
     /// 股票历史 K 线获取结果，包含股票名称和日 K 线数据。
     /// </summary>
-    public sealed record StockKlineResult(
+    public record StockKlineResult(
         string StockName,
         List<StockKlineBar> Bars);
 
     /// <summary>
     /// 股票日 K 线一条数据（OHLCV），供导入等场景使用。
     /// </summary>
-    public sealed record StockKlineBar(
+    public record StockKlineBar(
         DateOnly TradeDate,
         decimal OpenPrice,
         decimal HighPrice,

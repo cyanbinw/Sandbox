@@ -1,6 +1,6 @@
 namespace Sandbox.Console.Lean;
 
-public sealed record LeanScenarioOptions
+public record LeanScenarioOptions
 {
     public string Ticker { get; init; } = "300083";
     public decimal CostPrice { get; init; } = 11.90m;
