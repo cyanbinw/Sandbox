@@ -8,7 +8,7 @@ namespace Sandbox.Application.Services
     public class StockUpdateService : IMenuWorker
     {
         public static WorkerInfo Info { get; } = new WorkerInfo(
-            "数据", "更新已有股票数据", "批量更新库内所有股票，每只间隔 5 秒，今天已更新则跳过。");
+            WorkerGroup.Data, "更新已有股票数据", "批量更新库内所有股票，每只间隔 5 秒，今天已更新则跳过。");
 
         private static readonly TimeSpan UpdateInterval = TimeSpan.FromSeconds(5);
         private readonly QuantResearchDbContext db;

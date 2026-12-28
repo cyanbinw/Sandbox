@@ -131,7 +131,7 @@ dotnet run --project Sandbox.Console
 
 新增工具的步骤：
 
-1. 在 `Sandbox.Application` 下创建实现 `IMenuWorker` 的类，提供 `Run()`、`RunAsync()` 和静态菜单信息 `public static WorkerInfo Info { get; } = new WorkerInfo("小工具", "工具名称", "工具说明");`。
+1. 在 `Sandbox.Application` 下创建实现 `IMenuWorker` 的类，提供 `Run()`、`RunAsync()` 和静态菜单信息 `public static WorkerInfo Info { get; } = new WorkerInfo(WorkerGroup.SmallTools, "工具名称", "工具说明");`。
 2. 在 `WorkType` 中新增枚举项，使用非零且不重复的编号，`0` 保留为退出操作。
 3. 在 `AddSandbox` 中添加 `services.AddScoped<YourWorker>();`。
 4. 在 `WorkerFactory` 构造函数中注册菜单项：

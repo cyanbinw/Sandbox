@@ -13,7 +13,7 @@ namespace Sandbox.Application.Services
     public class StockImportService : IMenuWorker
     {
         public static WorkerInfo Info { get; } = new WorkerInfo(
-            "数据", "股票数据导入", "输入股票代码导入历史行情，今天已更新则跳过。");
+            WorkerGroup.Data, "股票数据导入", "输入股票代码导入历史行情，今天已更新则跳过。");
 
         private const string DataSource = "EastMoney";
 

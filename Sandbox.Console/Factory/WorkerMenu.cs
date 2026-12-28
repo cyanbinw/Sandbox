@@ -13,7 +13,7 @@ namespace Sandbox.Console.Factory
             var menuTypes = factory.Workers.Keys.OrderBy(type => (int)type)
                 .GroupBy(type => factory.Workers[type].Group)
                 .SelectMany(group => group).ToArray();
-            string? currentGroup = null;
+            WorkerGroup? currentGroup = null;
             for (int index = 0; index < menuTypes.Length; index++)
             {
                 var type = menuTypes[index];
@@ -21,7 +21,7 @@ namespace Sandbox.Console.Factory
                 if (currentGroup != item.Group)
                 {
                     currentGroup = item.Group;
-                    System.Console.WriteLine($"\n【{currentGroup}】");
+                    System.Console.WriteLine($"\n【{GetGroupName(item.Group)}】");
                 }
                 System.Console.WriteLine($"  {index + 1,2}. {item.Name} — {item.Description}");
             }
@@ -36,6 +36,17 @@ namespace Sandbox.Console.Factory
                     return menuTypes[number - 1];
                 System.Console.WriteLine("编号无效，请输入菜单中的任务编号。");
             }
+        }
+
+        private static string GetGroupName(WorkerGroup group)
+        {
+            return group switch
+            {
+                WorkerGroup.SmallTools => "小工具",
+                WorkerGroup.Data => "数据",
+                WorkerGroup.Lean => "Lean",
+                _ => group.ToString()
+            };
         }
     }
 }

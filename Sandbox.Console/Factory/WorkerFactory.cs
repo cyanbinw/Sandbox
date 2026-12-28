@@ -9,7 +9,7 @@ namespace Sandbox.Console.Factory
     {
         public Func<IWorker> CreateWorker { get; }
 
-        public WorkerRegistration(string group, string name, string description, Func<IWorker> createWorker)
+        public WorkerRegistration(WorkerGroup group, string name, string description, Func<IWorker> createWorker)
             : base(group, name, description)
         {
             CreateWorker = createWorker;
@@ -42,10 +42,9 @@ namespace Sandbox.Console.Factory
             AddWorker(workType, info.Group, info.Name, info.Description, () => _services.GetRequiredService<TWorker>());
         }
 
-        public void AddWorker(WorkType key, string group, string name, string description, Func<IWorker> value)
+        public void AddWorker(WorkType key, WorkerGroup group, string name, string description, Func<IWorker> value)
         {
             ArgumentNullException.ThrowIfNull(value);
-            ArgumentException.ThrowIfNullOrWhiteSpace(group);
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
             ArgumentException.ThrowIfNullOrWhiteSpace(description);
             _workers[key] = new WorkerRegistration(group, name, description, value);

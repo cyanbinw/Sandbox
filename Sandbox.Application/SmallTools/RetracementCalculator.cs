@@ -6,7 +6,7 @@ namespace Sandbox.Application.SmallTools
     public class RetracementCalculator : IMenuWorker
     {
         public static WorkerInfo Info { get; } = new WorkerInfo(
-            "小工具", "回撤计算", "根据上涨最高价、起点和回撤比例计算回踩或破位价格。");
+            WorkerGroup.SmallTools, "回撤计算", "根据上涨最高价、起点和回撤比例计算回踩或破位价格。");
 
         public void Run()
         {

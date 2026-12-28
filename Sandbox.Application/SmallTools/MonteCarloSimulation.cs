@@ -8,7 +8,7 @@ namespace Sandbox.Application.SmallTools
     public class MonteCarloSimulation : MonteCarloSimulationBase, IMenuWorker
     {
         public static WorkerInfo Info { get; } = new WorkerInfo(
-            "小工具", "蒙特卡罗模拟", "通过大量随机采样重复模拟可能结果，用于估计概率分布、风险和不确定性。");
+            WorkerGroup.SmallTools, "蒙特卡罗模拟", "通过大量随机采样重复模拟可能结果，用于估计概率分布、风险和不确定性。");
 
         public MonteCarloSimulation(QuantResearchDbContext db, StockMonteCarloSimulator simulator)
             : base(db, simulator)

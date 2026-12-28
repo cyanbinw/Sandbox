@@ -12,7 +12,7 @@ public class LeanSimulationWorker : IMenuWorker
     private readonly IServiceProvider services;
 
     public static WorkerInfo Info { get; } = new WorkerInfo(
-        "Lean", "股票持仓情景模拟", "设置持仓和加仓规则，由 Lean 执行历史情景并对比不加仓。");
+        WorkerGroup.Lean, "股票持仓情景模拟", "设置持仓和加仓规则，由 Lean 执行历史情景并对比不加仓。");
 
     public LeanSimulationWorker(IConfiguration configuration, IServiceProvider services)
     {

@@ -5,7 +5,7 @@ namespace Sandbox.Application.SmallTools
     public class CircuitFormulas : IMenuWorker
     {
         public static WorkerInfo Info { get; } = new WorkerInfo(
-            "小工具", "电路公式", "计算电路中的电压、电流和功率等参数。");
+            WorkerGroup.SmallTools, "电路公式", "计算电路中的电压、电流和功率等参数。");
 
         public void Run()
         {
